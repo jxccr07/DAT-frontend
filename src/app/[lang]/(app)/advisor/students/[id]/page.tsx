@@ -114,7 +114,7 @@ async function StudentFile({ locale, dict, params }: { locale: Locale; dict: Dic
         />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <section className="card">
           <SectionTitle>{t.studentAlerts}</SectionTitle>
           <AlertList alerts={file.alerts} locale={locale} t={t} errors={dict.errors} units={dict.common.units} showStudent={false} emptyText={t.studentAlertsEmpty} />

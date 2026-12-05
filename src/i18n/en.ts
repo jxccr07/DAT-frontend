@@ -623,6 +623,12 @@ const en: Dictionary = {
         fail_rate: "{p} of similar students failed it",
         failed: "Failed courses not yet retaken: {count}",
       },
+      chip: {
+        drop_cost: "{a} late if dropped · {b} if kept",
+        below_min: "Leaves {hours}",
+        fail_rate: "{p} fail it",
+        failed: "{count} failed",
+      },
       draft: "Draft a message",
       draftHint: "Written only from the numbers shown. Edit it as you like; nothing is sent until you press send.",
       send: "Send in the portal",

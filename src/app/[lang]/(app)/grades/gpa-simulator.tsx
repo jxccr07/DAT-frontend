@@ -93,23 +93,32 @@ export function GpaSimulator({ totals, currentGpa, courses, dict, failImpact }: 
                   </span>
                   <span className="text-xs text-muted">{qty(dict.common.units, "hours", course.hours)}</span>
                 </label>
-                <select
-                  id={`sim-${course.id}`}
-                  value={picks[course.id]}
-                  onChange={(e) => setPicks((p) => ({ ...p, [course.id]: e.target.value }))}
-                  aria-label={`${t.pickGrade}: ${course.name}`}
+                {/* The letter is drawn centred by us; the real select sits on top, invisible, so the phone's own
+                    picker still opens (Safari ignores text-align inside a select). */}
+                <span
                   className={clsx(
-                    "h-10 w-20 cursor-pointer appearance-none rounded-full border-0 text-center text-sm font-bold transition-colors duration-200 focus:ring-3 focus:ring-brand/25 focus:outline-none",
+                    "relative grid h-10 w-20 shrink-0 place-items-center rounded-full text-sm font-bold transition-colors duration-200 focus-within:ring-3 focus-within:ring-brand/25",
                     pickTone(picks[course.id]),
                   )}
-                  dir="ltr"
                 >
-                  {GRADE_SCALE.map((g) => (
-                    <option key={g.letter} value={g.letter}>
-                      {g.letter}
-                    </option>
-                  ))}
-                </select>
+                  <span aria-hidden dir="ltr">
+                    {picks[course.id]}
+                  </span>
+                  <select
+                    id={`sim-${course.id}`}
+                    value={picks[course.id]}
+                    onChange={(e) => setPicks((p) => ({ ...p, [course.id]: e.target.value }))}
+                    aria-label={`${t.pickGrade}: ${course.name}`}
+                    className="absolute inset-0 size-full cursor-pointer appearance-none rounded-full opacity-0 focus:outline-none"
+                    dir="ltr"
+                  >
+                    {GRADE_SCALE.map((g) => (
+                      <option key={g.letter} value={g.letter}>
+                        {g.letter}
+                      </option>
+                    ))}
+                  </select>
+                </span>
               </li>
             ))}
           </ul>

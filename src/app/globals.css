@@ -185,9 +185,10 @@ input:autofill {
   line-height: 1.4;
   letter-spacing: 0; /* any tracking would break the joined Arabic letters */
   color: var(--muted);
-  /* The mono font's space is a full character wide: Arabic words would drift apart. */
+  /* Arabic labels use the Arabic face: the mono font has no Arabic letters, and some phones (Safari)
+     then space the fallback letters and words apart. */
   &:where([dir="rtl"] *) {
-    word-spacing: -0.32em;
+    font-family: var(--font-plex-arabic), var(--font-mono), sans-serif;
   }
 }
 @utility bp {

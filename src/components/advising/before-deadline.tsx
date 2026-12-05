@@ -135,13 +135,21 @@ function DeadlineRow({ row, rank, daysLeft, advisorName, locale, t, errors, unit
               <span className="text-muted" dir="ltr">{row.course.code}</span>
             </p>
           )}
-          <ul className="space-y-1 text-xs leading-5">
-            {row.reasons.map((r) => (
-              <li key={r.code} className={clsx("flex gap-1.5", r.code === "requested" ? "font-medium text-brand" : r.code === "drop_cost" ? "text-fg" : "text-muted")}>
-                <span className={clsx("mt-1.5 size-1.5 shrink-0 rounded-full", r.code === "drop_cost" ? "bg-bad" : r.code === "requested" ? "bg-brand" : "bg-warn")} aria-hidden />
-                {reasonText(r, t, units)}
-              </li>
-            ))}
+          {/* Why, as short chips; the full sentence is the chip's tooltip and accessible name.
+              (A meeting request already shows as the badge next to the name.) */}
+          <ul className="flex flex-wrap gap-1.5 text-xs">
+            {row.reasons
+              .filter((r) => r.code !== "requested")
+              .map((r) => (
+                <li
+                  key={r.code}
+                  title={reasonText(r, t, units)}
+                  aria-label={reasonText(r, t, units)}
+                  className={clsx("rounded-full px-2.5 py-1 font-medium", r.code === "drop_cost" ? "bg-bad-soft text-bad" : "bg-warn-soft text-warn")}
+                >
+                  {chipText(r, t, units)}
+                </li>
+              ))}
           </ul>
         </div>
       </div>
@@ -215,17 +223,36 @@ function DeadlineRow({ row, rank, daysLeft, advisorName, locale, t, errors, unit
   );
 }
 
+/** Keeps "52%" in order inside an Arabic sentence. */
+const iso = (s: string) => `\u2066${s}\u2069`;
+
+function chipText(r: DeadlineReason, t: T, units: Units) {
+  const c = t.deadline.chip;
+  switch (r.code) {
+    case "drop_cost":
+      return format(c.drop_cost, { a: iso(capped(r.a, t.riskOver)), b: iso(capped(r.b, t.riskOver)) });
+    case "below_min":
+      return format(c.below_min, { hours: qty(units, "hours", r.hours) });
+    case "fail_rate":
+      return format(c.fail_rate, { p: iso(pct(r.p)) });
+    case "failed":
+      return format(c.failed, { count: r.count });
+    default:
+      return "";
+  }
+}
+
 function reasonText(r: DeadlineReason, t: T, units: Units) {
   const d = t.deadline.reason;
   switch (r.code) {
     case "requested":
       return d.requested;
     case "drop_cost":
-      return format(d.drop_cost, { a: capped(r.a, t.riskOver), b: capped(r.b, t.riskOver), n: qty(units, "students", r.n) });
+      return format(d.drop_cost, { a: iso(capped(r.a, t.riskOver)), b: iso(capped(r.b, t.riskOver)), n: qty(units, "students", r.n) });
     case "below_min":
       return format(d.below_min, { hours: qty(units, "hours", r.hours), min: qty(units, "hours", r.min) });
     case "fail_rate":
-      return format(d.fail_rate, { p: pct(r.p) });
+      return format(d.fail_rate, { p: iso(pct(r.p)) });
     case "failed":
       return format(d.failed, { count: r.count });
   }

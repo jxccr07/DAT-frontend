@@ -280,15 +280,18 @@ export function RegistrationBoard({ locale, overview, dict, lightDecision }: Pro
                         {course.has_lab && ` · ${t.hasLab}`} · <bdi className="font-mono text-[11px]">{course.code}</bdi>
                         {!ok && ` · ${t.wouldExceed}`}
                       </span>
+                      {/* On a phone the pass rate goes under the details, so the name keeps the full width. */}
+                      {pass !== null && (
+                        <span className="mt-2 flex items-center gap-2 sm:hidden">
+                          <PassDots pass={pass} />
+                          <span className="text-[11px] text-muted">{richFormat(t.passOf, { n: <b className="text-fg">{pass}</b> })}</span>
+                        </span>
+                      )}
                     </span>
                     {pass !== null && course.twin && (
-                      <span className="flex shrink-0 flex-col items-end gap-1.5" title={format(tw.courseHint, { n: qty(units, "students", course.twin.n_taken) })}>
-                        <span className="flex gap-[3px]" dir="ltr" aria-hidden>
-                          {Array.from({ length: 10 }, (_, i) => (
-                            <i key={i} className={clsx("size-[7px] rounded-[2px]", i < pass ? "bg-ok" : "bg-line")} />
-                          ))}
-                        </span>
-                        <span className="text-[11px] text-muted max-sm:sr-only">{richFormat(t.passOf, { n: <b className="text-fg">{pass}</b> })}</span>
+                      <span className="flex shrink-0 flex-col items-end gap-1.5 max-sm:hidden" title={format(tw.courseHint, { n: qty(units, "students", course.twin.n_taken) })}>
+                        <PassDots pass={pass} />
+                        <span className="text-[11px] text-muted">{richFormat(t.passOf, { n: <b className="text-fg">{pass}</b> })}</span>
                       </span>
                     )}
                   </button>
@@ -426,12 +429,16 @@ function SemesterSlots({
               title={`${course.name} · ${qty(units, "hours", course.hours)}`}
               style={{ gridColumn: `${start} / span ${course.hours}`, background: SHADES[i % SHADES.length] }}
               className={clsx(
-                "group relative flex min-w-0 animate-[dat-slot_550ms_cubic-bezier(0.2,0.8,0.2,1)_both] flex-col justify-between overflow-hidden rounded-md p-2 text-start text-white transition-[filter,transform] duration-200 enabled:hover:-translate-y-0.5 enabled:hover:brightness-110 sm:px-2.5",
+                "group relative flex min-w-0 animate-[dat-slot_550ms_cubic-bezier(0.2,0.8,0.2,1)_both] flex-col justify-between overflow-hidden rounded-md p-2 text-start text-white max-sm:p-1 transition-[filter,transform] duration-200 enabled:hover:-translate-y-0.5 enabled:hover:brightness-110 sm:px-2.5",
                 course.record_id < 0 && "opacity-60",
               )}
             >
-              <span dir="auto" className="truncate text-[12.5px] leading-tight font-semibold max-sm:text-[10.5px]">
+              <span dir="auto" className="truncate text-[12.5px] leading-tight font-semibold max-sm:hidden">
                 {course.name}
+              </span>
+              {/* A phone gives an hour about 18px: no name fits, so the course number, centred (the name is in the label and the drop dialog). */}
+              <span aria-hidden className="m-auto font-mono text-[11px] font-semibold sm:hidden" dir="ltr">
+                {course.code.replace(/^[A-Z]+/, "")}
               </span>
               <span className="truncate font-mono text-[11px] font-medium max-sm:hidden">
                 {course.hours} · <bdi>{course.code}</bdi>
@@ -470,5 +477,16 @@ function SemesterSlots({
         ))}
       </div>
     </>
+  );
+}
+
+/** Students like you who passed the course, out of 10. */
+function PassDots({ pass }: { pass: number }) {
+  return (
+    <span className="flex gap-[3px]" dir="ltr" aria-hidden>
+      {Array.from({ length: 10 }, (_, i) => (
+        <i key={i} className={clsx("size-[7px] rounded-[2px]", i < pass ? "bg-ok" : "bg-line")} />
+      ))}
+    </span>
   );
 }
