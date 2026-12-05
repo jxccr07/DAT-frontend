@@ -46,3 +46,11 @@ next-env.d.ts
 
 # written by `next dev` for AI tools; not part of this project
 AGENTS.md
+
+# per-build id written by scripts/deployment-id.mjs
+/.deployment-id
+
+# tests
+/test-results/
+/playwright-report/
+/tests/e2e/.auth/

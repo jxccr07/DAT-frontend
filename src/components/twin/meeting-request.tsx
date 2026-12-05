@@ -34,9 +34,17 @@ export function MeetingRequest({ courseId, locale, t, className }: { courseId: n
   }
 
   return (
-    <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center">
-      <span className={clsx("flex-1", state === "error" ? "text-bad" : "text-muted")}>{t.requestMeetingHint}</span>
-      <button type="button" className={clsx("btn-outline", className)} onClick={ask} disabled={pending}>
+    <div className="flex flex-col gap-3 rounded-md bg-brand-soft p-3 sm:flex-row sm:items-center">
+      <span className="flex flex-1 items-center gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-brand text-brand-fg">
+          <CalendarCheck className="size-5" aria-hidden />
+        </span>
+        <span className="flex-1">
+          <span className="block text-sm font-semibold">{t.notifyShort}</span>
+          <span className={clsx("block text-xs leading-5", state === "error" ? "text-bad" : "text-muted")}>{t.requestMeetingHint}</span>
+        </span>
+      </span>
+      <button type="button" className={clsx("btn-outline bg-surface", className)} onClick={ask} disabled={pending}>
         {pending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <CalendarCheck className="size-3.5" aria-hidden />}
         {t.requestMeeting}
       </button>

@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
 
@@ -31,7 +32,13 @@ const securityHeaders = [
     : []),
 ];
 
+// Written by scripts/deployment-id.mjs before each build. With it, a page left open
+// from an older build does a full reload on its next request instead of failing.
+const deploymentIdFile = path.join(__dirname, ".deployment-id");
+const deploymentId = existsSync(deploymentIdFile) ? readFileSync(deploymentIdFile, "utf8").trim() : undefined;
+
 const nextConfig: NextConfig = {
+  deploymentId,
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Check, ClipboardCopy, Loader2, Mail, MessageSquareText, NotebookPen, Send } from "lucide-react";
+import { Check, ClipboardCopy, Loader2, Mail, MessageCircle, NotebookPen, Send } from "lucide-react";
 import { addNoteAction, sendAdvisorMessageAction } from "@/lib/actions";
 import { format, type Dictionary, type Locale } from "@/i18n/types";
 import { qty, type Units } from "@/i18n/plural";
@@ -90,7 +90,7 @@ export function DraftMessage({ alert, student, advisorName, whatWorked, locale, 
   return (
     <section className="card">
       <div className="flex items-center gap-2 border-b border-line px-5 py-3.5">
-        <MessageSquareText className="size-4 text-brand" aria-hidden />
+        <MessageCircle className="size-4 text-brand" aria-hidden />
         <h2 className="font-semibold">{d.title}</h2>
       </div>
       <div className="space-y-3 p-5">

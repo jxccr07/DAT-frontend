@@ -12,7 +12,7 @@ export default async function TermsPage() {
   const dict = await getDictionary(locale);
   const t = dict.legal;
   return (
-    <section className="card space-y-5 p-6 sm:p-8">
+    <section data-wide className="space-y-5">
       <h1 className="flex items-center gap-2.5 text-xl font-bold">
         <span className="marker" aria-hidden />
         {t.title}

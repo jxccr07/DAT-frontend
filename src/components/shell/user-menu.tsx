@@ -4,7 +4,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Info, LogOut, UserRound } from "lucide-react";
 import type { Dictionary, Locale } from "@/i18n/types";
-import { firstName, initials } from "@/lib/format";
+import clsx from "clsx";
+import { firstName } from "@/lib/format";
+import { initialOf } from "@/components/advising/chat/avatar";
 import { LogoutDialog } from "./logout";
 
 type Props = {
@@ -45,29 +47,40 @@ export function UserMenu({ locale, name, studentId, labels, role = "student" }: 
         aria-controls={menuId}
         aria-label={`${labels.account}: ${name}`}
         onClick={() => setOpen((v) => !v)}
-        className="flex h-9 items-center gap-2 rounded-md ps-1 pe-2 text-navy-fg transition-colors hover:bg-white/10"
+        className="flex h-10 items-center gap-2 rounded-md ps-1 pe-1.5 text-white transition-colors duration-200 hover:bg-white/10"
       >
-        <span className="grid size-7 place-items-center rounded-[5px] bg-brand text-[11px] font-semibold text-white" aria-hidden>
-          {initials(name)}
+        <span
+          className="grid size-8 place-items-center rounded-full bg-gradient-to-br from-[#6f9bff] to-brand text-sm font-bold text-white ring-2 ring-white/25"
+          aria-hidden
+        >
+          {initialOf(name)}
         </span>
-        <span dir="auto" className="hidden max-w-36 truncate text-sm font-medium md:block">
+        <span dir="auto" className="hidden max-w-32 truncate text-sm font-semibold xl:block">
           {firstName(name)}
         </span>
-        <ChevronDown className="size-4 opacity-70" aria-hidden />
+        <ChevronDown className={clsx("size-4 text-white/70 transition-transform duration-200", open && "rotate-180")} aria-hidden />
       </button>
 
       {open && (
         <div
           id={menuId}
-          className="absolute end-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-lg border border-line bg-surface text-fg shadow-lg"
+          className="absolute end-0 top-full z-50 mt-2 w-72 origin-top animate-[dat-pop_160ms_ease-out] overflow-hidden rounded-lg border border-line bg-surface text-fg shadow-xl"
         >
-          <div className="border-b border-line px-4 py-3">
-            <p dir="auto" className="truncate text-sm font-semibold">
-              {name}
-            </p>
-            <p className="text-xs text-muted" dir="ltr" style={{ textAlign: "start" }}>
-              {studentId}
-            </p>
+          <div className="flex items-center gap-3 border-b border-line bg-surface-2/60 px-4 py-3.5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#6f9bff] to-brand text-lg font-bold text-white" aria-hidden>
+              {initialOf(name)}
+            </span>
+            <div className="min-w-0">
+              <p dir="auto" className="truncate text-sm font-semibold">
+                {name}
+              </p>
+              <p className="text-xs text-muted" dir="ltr" style={{ textAlign: "start" }}>
+                {studentId}
+              </p>
+              <span className="mt-1 inline-block rounded bg-brand-soft px-1.5 py-px text-[10px] font-semibold text-brand">
+                {role === "advisor" ? labels.roleAdvisor : labels.roleStudent}
+              </span>
+            </div>
           </div>
           <div className="p-1.5">
             {role === "student" && (

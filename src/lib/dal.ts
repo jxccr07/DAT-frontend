@@ -5,6 +5,7 @@ import { getLocale } from "@/i18n";
 import { ApiError, apiRequest } from "./api";
 import { getClientIp, getSessionToken } from "./session";
 import type {
+  AdvisorConversation,
   AdvisorOverview,
   AdvisorStudentFile,
   AdvisorStudentRow,
@@ -56,6 +57,7 @@ export const getLightLoadDecision = cache(() => authed<TwinDecision | null>("/me
 
 /* advising */
 export const getAdvisorOverview = cache(() => authed<AdvisorOverview>("/me/advisor"));
+export const getAdvisorConversations = cache(() => authed<AdvisorConversation[]>("/me/advisor/messages"));
 export const getBeforeDeadline = cache(() => authed<DeadlineList>("/me/advisor/before-deadline"));
 export const getAdvisorStudents = cache((filter: string, q: string, page: number) =>
   authed<Paginated<AdvisorStudentRow>>(

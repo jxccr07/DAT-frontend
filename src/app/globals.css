@@ -29,6 +29,8 @@
   --bad-soft: #fdeceb;
   --info: #1d5f94;
   --info-soft: #e5f0f9;
+  --line-2: #c6cfde; /* blueprint hairlines and corner crosses */
+  --sky: #8fb0ff;
   color-scheme: light;
 }
 
@@ -52,6 +54,8 @@
   --bad-soft: #3a1a1a;
   --info: #79b4e8;
   --info-soft: #132a3f;
+  --line-2: #34446a;
+  --sky: #8fb0ff;
   color-scheme: dark;
 }
 
@@ -75,6 +79,9 @@
   --color-bad-soft: var(--bad-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-line-2: var(--line-2);
+  --color-sky: var(--sky);
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --font-sans: var(--font-plex-arabic), var(--font-plex), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -115,7 +122,9 @@
   @apply inline-block size-2 shrink-0 rounded-[2px] bg-brand;
 }
 @utility btn {
-  @apply inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors
+  /* Colour fades and a slight press: quick (150ms) and cheap (transform only). */
+  @apply inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium
+    transition-[color,background-color,border-color,transform] duration-150 ease-out active:scale-[0.98]
     disabled:pointer-events-none disabled:opacity-50;
 }
 @utility btn-primary {
@@ -134,11 +143,104 @@
 @utility btn-danger {
   @apply btn bg-bad text-white hover:bg-bad/90 dark:text-bg;
 }
+/* Cards that respond to the pointer: a soft 300ms ease, a 2px lift and a gentle shadow.
+   Only on devices that really hover (no sticky hover on phones). */
+@utility lift {
+  transition:
+    transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 300ms ease;
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px -16px rgb(30 47 82 / 0.3);
+    }
+  }
+}
 @utility input {
   @apply h-11 w-full rounded-md border border-line bg-surface px-3.5 text-sm text-fg transition
     placeholder:text-muted/70 focus:border-brand focus:ring-3 focus:ring-brand/20 focus:outline-none
     aria-invalid:border-bad;
 }
+/* The browser paints autofilled fields its own light colour (a pale box in dark mode): keep our colours. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--fg);
+  caret-color: var(--fg);
+  box-shadow: 0 0 0 1000px var(--surface) inset;
+  transition: background-color 9999s ease-out;
+}
+input:autofill {
+  background-color: var(--surface);
+  color: var(--fg);
+}
+/* ---------------------------------------------------------------- Blueprint
+ * The look of an engineering drawing: hairline frames with small crosses at the corners,
+ * squared paper, monospaced figure labels ("01 · GPA"), and one light beam that traces a button.
+ */
+@utility label-mono {
+  font-family: var(--font-mono), var(--font-plex-arabic), sans-serif;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0; /* any tracking would break the joined Arabic letters */
+  color: var(--muted);
+  /* The mono font's space is a full character wide: Arabic words would drift apart. */
+  &:where([dir="rtl"] *) {
+    word-spacing: -0.32em;
+  }
+}
+@utility bp {
+  /* A drawing sheet: a soft rounded frame with a faint shadow. */
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background-color: var(--surface);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 2px 8px -2px rgb(16 24 40 / 0.05);
+}
+.dark .bp {
+  box-shadow: none;
+}
+@utility paper {
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: -1px -1px;
+}
+/* A short arc of light runs around the button's edge while it is hovered. */
+@property --beam-a {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@utility beam {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(from var(--beam-a), transparent 0 70%, var(--sky) 85%, #fff 90%, transparent 95%);
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0;
+    transition: opacity 200ms ease;
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 1;
+      animation: dat-beam 1.8s linear infinite;
+    }
+  }
+}
+@keyframes dat-beam {
+  to { --beam-a: 360deg; }
+}
+
 @utility skeleton {
   @apply animate-pulse rounded-md bg-surface-2;
 }
@@ -161,5 +263,133 @@
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Error screens: the logo's blue square bobbing gently out of its grid */
+@keyframes dat-bob {
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  50% { transform: translateY(-6px) rotate(6deg); }
+}
+
+/* Chat bubbles: a short rise as they arrive */
+@keyframes dat-rise {
+  from { opacity: 0.4; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[dat-"] { animation: none !important; }
+}
+
+/*
+ * Site-wide motion. Light by design: only opacity and transform (no layout work), 150–250ms,
+ * and switched off entirely for anyone who asks their device to reduce motion.
+ */
+/* Never from fully invisible: if a busy phone delays the first frame, the page is still readable. */
+@keyframes dat-page {
+  from { opacity: 0.5; filter: blur(4px); transform: translateY(10px); }
+  to { opacity: 1; filter: none; transform: none; }
+}
+/* Children of .stagger arrive one after another, out of a light blur (the blueprint "develops"). */
+@keyframes dat-develop {
+  from { opacity: 0.35; filter: blur(6px); transform: translateY(12px); }
+  to { opacity: 1; filter: none; transform: none; }
+}
+.stagger > * {
+  animation: dat-develop 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.stagger > :nth-child(2) { animation-delay: 70ms; }
+.stagger > :nth-child(3) { animation-delay: 140ms; }
+.stagger > :nth-child(4) { animation-delay: 210ms; }
+.stagger > :nth-child(5) { animation-delay: 280ms; }
+.stagger > :nth-child(n + 6) { animation-delay: 340ms; }
+
+/* The DAT mark draws itself: outlines first, then the fill, then the blue dot pulses once. */
+@keyframes dat-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes dat-ink { from { fill-opacity: 0; stroke-width: 14; } 60% { fill-opacity: 0; } to { fill-opacity: 1; stroke-width: 0; } }
+@keyframes dat-pulse { 45% { transform: scale(1.4); } }
+@keyframes dat-slot { from { opacity: 0; transform: scaleX(0.3); } }
+@keyframes dat-flow-x { to { background-position: -10px 0; } }
+@keyframes dat-flow-y { to { background-position: 0 10px; } }
+@keyframes dat-grow { from { transform: scaleX(0); } }
+@keyframes dat-march { to { stroke-dashoffset: -12.5; } }
+@keyframes dat-scan { to { background-position: 0 -220%; } }
+@keyframes dat-hop { 50% { transform: translateY(-38%); } }
+.dat-mark path { stroke: currentColor; stroke-width: 0; stroke-dasharray: 1; stroke-linejoin: round; }
+.dat-mark path[data-c] { stroke: var(--c); }
+.dat-mark.is-drawing path {
+  animation:
+    dat-draw 1s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    dat-ink 1.5s ease both;
+  animation-delay: calc(var(--i) * 110ms);
+}
+.dat-mark.is-drawing .dat-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation:
+    dat-draw 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    dat-ink 1s ease both,
+    dat-pulse 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 1.5s;
+}
+/* While the next page loads, the dot hops (instead of a spinner). */
+.dat-mark.is-loading .dat-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: dat-hop 0.7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes dat-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes dat-sheet {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes dat-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Each page eases in when you arrive (the (app) template remounts on every navigation). */
+.dat-page {
+  animation: dat-page 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Dialogs: a short pop, and the dimmed background fades in. */
+dialog[open] {
+  animation: dat-pop 200ms ease-out;
+}
+dialog[open]::backdrop {
+  animation: dat-fade 200ms ease-out;
+}
+/* On phones the price-of-decision dialog is a bottom sheet: it slides up instead. */
+@media (max-width: 639px) {
+  dialog[aria-labelledby="drop-title"][open] {
+    animation: dat-sheet 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@media print {
+  .stagger > *,
+  .dat-page {
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger > *,
+  .dat-mark path,
+  .dat-page,
+  dialog[open],
+  dialog[open]::backdrop {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }

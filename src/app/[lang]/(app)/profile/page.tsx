@@ -40,7 +40,7 @@ async function Profile({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   const plan = me.academic_plan;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="stagger grid gap-6 lg:grid-cols-3">
       <section className="card overflow-hidden">
         <div className="h-16 bg-navy" aria-hidden />
         <div className="-mt-8 flex flex-col items-center gap-3 px-6 pb-6 text-center">

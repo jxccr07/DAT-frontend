@@ -16,18 +16,16 @@ export default async function AdvisorLoginPage() {
 
   return (
     <>
-      <section className="card p-6 sm:p-8">
-        <h1 className="flex items-center gap-2.5 text-xl font-bold">
-          <span className="marker" aria-hidden />
-          {dict.auth.advisorTitle}
-        </h1>
-        <p className="mt-1.5 mb-6 text-sm text-muted">{dict.auth.advisorSubtitle}</p>
+      <section>
+        <p className="label-mono mb-3">{dict.auth.hero.advisorLabel}</p>
+        <h1 className="text-3xl font-bold tracking-tight">{dict.auth.advisorTitle}</h1>
+        <p className="mt-2 mb-7 text-sm leading-6 text-muted">{dict.auth.advisorSubtitle}</p>
         <Suspense>
           <LoginForm locale={locale} dict={{ auth: dict.auth, errors: dict.errors }} portal="advisor" />
         </Suspense>
       </section>
 
-      <p className="mt-6 text-center text-sm text-muted">
+      <p className="mt-8 border-t border-dashed border-line-2 pt-5 text-sm text-muted">
         {dict.auth.studentQuestion}{" "}
         <Link href={`/${locale}/login`} className="font-semibold text-brand hover:underline">
           {dict.auth.studentCta}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { parseApiDate } from "@/lib/format";
 import { useTransition } from "react";
-import { BellRing, Check, Loader2 } from "lucide-react";
+import { BellRing, CalendarClock, Check, Loader2 } from "lucide-react";
 import clsx from "clsx";
 import { markAlertSeenAction } from "@/lib/actions";
 import { format, type Dictionary, type Locale } from "@/i18n/types";
@@ -11,6 +11,7 @@ import { qty, type Units } from "@/i18n/plural";
 import { useToast } from "@/components/ui/toast";
 import { pct } from "@/components/twin/twin-format";
 import type { AdvisorAlert } from "@/lib/types";
+import { Avatar } from "./chat/avatar";
 
 type Props = {
   alerts: AdvisorAlert[];
@@ -52,56 +53,69 @@ function AlertRow({ alert, locale, t, errors, units, showStudent }: { alert: Adv
       if (!result.ok) toast("error", (errors as Record<string, string>)[result.code] ?? errors.unknown);
     });
 
+  const meeting = alert.type === "meeting_request";
+
   return (
-    <li className={clsx("flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start", !unseen && "opacity-65")}>
-      <span
-        className={clsx("grid size-8 shrink-0 place-items-center rounded-md", unseen ? "bg-bad-soft text-bad" : "bg-surface-2 text-muted")}
-        aria-hidden
-      >
-        <BellRing className="size-4" />
-      </span>
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm">
+    <li className={clsx("space-y-3 px-4 py-4 sm:px-5", !unseen && "opacity-60")}>
+      <div className="flex items-center gap-3">
+        {showStudent && <Avatar name={alert.student.full_name} size="sm" dot={unseen} />}
+        <div className="min-w-0 flex-1">
           {showStudent && (
-            <Link href={`/${locale}/advisor/students/${alert.student.id}`} className="font-semibold text-fg hover:text-brand hover:underline">
+            <Link href={`/${locale}/advisor/students/${alert.student.id}`} className="block truncate font-semibold hover:text-brand">
               <span dir="auto">{alert.student.full_name}</span>
             </Link>
           )}
-          {showStudent && <span className="text-muted"> · </span>}
-          <span className="font-medium">
-            {alert.type === "meeting_request"
+          <p className="truncate text-xs text-muted">
+            {meeting
               ? alert.course
                 ? format(t.alertRequest, { course: alert.course.name })
                 : t.alertRequestNoCourse
               : format(t.alertDrop, { course: alert.course?.name ?? "—" })}
-          </span>
-        </p>
-        {d && (
-          <ul className="space-y-0.5 text-xs text-muted">
-            {/* Lead with the same headline the student saw; older alerts fall back to the extra hours. */}
-            {d.headline ? (
-              <li>
-                {format(d.headline.source === "course" ? t.alertHeadline : t.alertHeadlineGeneral, {
-                  a: d.headline.delayed_with >= 0.955 ? t.riskOver : pct(d.headline.delayed_with),
-                  b: d.headline.delayed_without >= 0.955 ? t.riskOver : pct(d.headline.delayed_without),
-                })}
-              </li>
-            ) : (
-              d.extra_hours >= 0.5 && <li>{format(t.alertExtra, { h: qty(units, "hours", d.extra_hours) })}</li>
-            )}
-            {d.below_min && <li className="text-warn">{format(t.alertBelowMin, { h: qty(units, "hours", d.hours_after), min: qty(units, "hours", d.min_hours) })}</li>}
-          </ul>
-        )}
-        <p className="text-xs text-muted">{when}</p>
+            <span aria-hidden> · </span>
+            {when}
+          </p>
+        </div>
+        <span
+          className={clsx(
+            "inline-flex shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-semibold",
+            meeting ? "bg-warn-soft text-warn" : "bg-bad-soft text-bad",
+          )}
+        >
+          {meeting ? <CalendarClock className="size-3" aria-hidden /> : <BellRing className="size-3" aria-hidden />}
+          {meeting ? t.tagMeeting : t.tagDecision}
+        </span>
       </div>
-      <div className="flex shrink-0 gap-2">
+
+      {d && (d.headline || d.extra_hours >= 0.5 || d.below_min) && (
+        <ul className="space-y-1 rounded-md bg-surface-2 p-3 text-xs leading-5">
+          {/* Lead with the same headline the student saw; older alerts fall back to the extra hours. */}
+          {d.headline ? (
+            <li>
+              {format(d.headline.source === "course" ? t.alertHeadline : t.alertHeadlineGeneral, {
+                a: d.headline.delayed_with >= 0.955 ? t.riskOver : pct(d.headline.delayed_with),
+                b: d.headline.delayed_without >= 0.955 ? t.riskOver : pct(d.headline.delayed_without),
+              })}
+            </li>
+          ) : (
+            d.extra_hours >= 0.5 && <li>{format(t.alertExtra, { h: qty(units, "hours", d.extra_hours) })}</li>
+          )}
+          {d.below_min && <li className="text-warn">{format(t.alertBelowMin, { h: qty(units, "hours", d.hours_after), min: qty(units, "hours", d.min_hours) })}</li>}
+        </ul>
+      )}
+
+      <div className="flex gap-2">
+        {showStudent && (
+          <Link href={`/${locale}/advisor/students/${alert.student.id}`} className="btn-navy h-10 flex-1 text-xs sm:h-9 sm:flex-none sm:px-4">
+            {t.openStudent}
+          </Link>
+        )}
         {unseen ? (
-          <button type="button" className="btn-outline h-11 sm:h-8 px-3 text-xs" onClick={markSeen} disabled={pending}>
+          <button type="button" className="btn-outline h-10 flex-1 px-3 text-xs sm:h-9 sm:flex-none" onClick={markSeen} disabled={pending}>
             {pending ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Check className="size-3.5" aria-hidden />}
             {t.markSeen}
           </button>
         ) : (
-          <span className="inline-flex h-11 sm:h-8 items-center gap-1 text-xs text-muted">
+          <span className="inline-flex h-10 items-center gap-1 px-2 text-xs text-muted sm:h-9">
             <Check className="size-3.5" aria-hidden />
             {t.seen}
           </span>

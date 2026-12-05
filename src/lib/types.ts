@@ -345,6 +345,14 @@ export interface AdvisorPriority {
   reasons: PriorityReason[];
 }
 
+/** One row of the advisor's inbox: a student they have exchanged messages with. */
+export interface AdvisorConversation {
+  id: number;
+  full_name: string;
+  last: { sender: "advisor" | "student"; body: string; created_at: string; read_at: string | null };
+  unread: number;
+}
+
 export interface AdvisorOverview {
   advisor: { full_name: string; department: string | null; college: string | null };
   counts: { students: number; high_risk: number; critical: number; behind: number; unseen_alerts: number };

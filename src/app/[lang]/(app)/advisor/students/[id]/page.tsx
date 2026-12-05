@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowRight, Mail, Phone } from "lucide-react";
+import { LiveRefresh } from "@/components/live-refresh";
+import { ArrowRight, Mail, MessageCircle, Phone } from "lucide-react";
 import { getDictionary, getLocale, type Dictionary, type Locale } from "@/i18n";
 import { getAdvisorStudent, requireRole } from "@/lib/dal";
 import { DraftMessage } from "@/components/advising/draft-message";
-import { MessageThread } from "@/components/advising/message-thread";
-import { firstName, parseApiDate } from "@/lib/format";
+import { ChatPane } from "@/components/advising/chat/chat-pane";
+import { ScrollToHash } from "@/components/scroll-to-hash";
+import { parseApiDate } from "@/lib/format";
 import { ApiError } from "@/lib/api";
 import { Badge, PageSkeleton, SectionTitle } from "@/components/ui/primitives";
 import { TwinStatusCard } from "@/components/twin/status-card";
@@ -44,8 +46,9 @@ async function StudentFile({ locale, dict, params }: { locale: Locale; dict: Dic
   const dateFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-nu-latn-ca-gregory" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
 
   return (
-    <div className="space-y-6">
-      <Link href={`/${locale}/advisor`} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">
+    <div className="stagger space-y-6">
+      <LiveRefresh every={8000} />
+      <Link href={`/${locale}/advisor/students`} className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">
         <ArrowRight className="size-4 ltr:rotate-180" aria-hidden />
         {t.back}
       </Link>
@@ -90,15 +93,23 @@ async function StudentFile({ locale, dict, params }: { locale: Locale; dict: Dic
         />
       )}
 
-      <section className="card">
-        <SectionTitle>{dict.messages.conversation}</SectionTitle>
-        <MessageThread
-          messages={file.messages}
+      <section id="conversation" className="card flex h-[34rem] scroll-mt-20 flex-col overflow-hidden">
+        <ScrollToHash id="conversation" />
+        <ChatPane
           viewer="advisor"
+          ownerId={me.id}
           studentId={s.id}
-          otherName={firstName(s.full_name)}
+          peer={{ name: s.full_name, subtitle: dict.messages.conversation }}
+          headerAction={
+            <Link href={`/${locale}/advisor/messages/${s.id}`} className="btn-outline h-9 rounded-full px-3 text-xs">
+              <MessageCircle className="size-3.5" aria-hidden />
+              <span className="max-sm:sr-only">{t.inboxTitle}</span>
+            </Link>
+          }
+          messages={file.messages}
           locale={locale}
-          t={dict.messages}
+          t={t}
+          m={dict.messages}
           errors={dict.errors}
         />
       </section>

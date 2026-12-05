@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { CalendarClock, Check, Hand, Loader2, MessageSquareText, Send, X } from "lucide-react";
+import { CalendarClock, Check, Hand, Loader2, MessageCircle, Send, X } from "lucide-react";
 import clsx from "clsx";
 import { addNoteAction, sendAdvisorMessageAction } from "@/lib/actions";
 import { format, type Dictionary, type Locale } from "@/i18n/types";
@@ -11,6 +11,7 @@ import { firstName } from "@/lib/format";
 import { useToast } from "@/components/ui/toast";
 import { Badge, SectionTitle } from "@/components/ui/primitives";
 import { pct } from "@/components/twin/twin-format";
+import { Avatar } from "./chat/avatar";
 import type { DeadlineList, DeadlineReason } from "@/lib/types";
 
 type T = Dictionary["advisor"];
@@ -31,28 +32,33 @@ export function BeforeDeadline({ list, advisorName, locale, t, errors, units }: 
         new Date(`${list.deadline}T12:00:00`),
       )
     : null;
-  const soon = daysLeft != null && daysLeft <= 14;
+  const soon = daysLeft != null && daysLeft >= 0 && daysLeft <= 14;
 
   return (
-    <section className={clsx("card", soon && "border-warn/50")} aria-labelledby="deadline-title">
+    <section className={clsx("card relative", soon && "border-warn/50")} aria-labelledby="deadline-title">
       <SectionTitle action={list.total > 0 ? <Badge tone={soon ? "warn" : "brand"}>{list.total}</Badge> : undefined}>
         <span id="deadline-title">{d.title}</span>
       </SectionTitle>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-5 py-3 text-sm">
-        {daysLeft != null && date && (
-          <span className={clsx("flex items-center gap-1.5 font-semibold", soon ? "text-warn" : "text-fg")}>
-            <CalendarClock className="size-4 shrink-0" aria-hidden />
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 text-sm sm:px-5">
+        {/* Only while the deadline is ahead (or today): once it has passed, the list says so below. */}
+        {daysLeft != null && daysLeft >= 0 && date && (
+          <span className={clsx("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold", soon ? "bg-warn-soft text-warn" : "bg-surface-2 text-fg")}>
+            <CalendarClock className="size-3.5 shrink-0" aria-hidden />
             {daysLeft === 0 ? format(d.today, { date }) : format(d.daysLeft, { days: qty(units, "days", daysLeft), date })}
           </span>
         )}
-        {list.total > 0 && (
-          <span className="text-xs text-muted">
-            {format(d.showing, { n: Math.min(list.total, list.daily_cap), total: list.total })}
-          </span>
-        )}
+        {list.total > 0 && <span className="text-xs text-muted">{format(d.showing, { n: Math.min(list.total, list.daily_cap), total: list.total })}</span>}
+        {/* How the list is built: on demand, not in the way */}
+        <details className="group ms-auto">
+          <summary className="grid size-7 cursor-pointer list-none place-items-center rounded-full border border-line text-xs font-bold text-muted hover:text-fg [&::-webkit-details-marker]:hidden" aria-label={d.title}>
+            ?
+          </summary>
+          <p className="absolute inset-x-4 z-10 mt-2 rounded-lg border border-line bg-surface p-3 text-xs leading-5 text-muted shadow-lg sm:inset-x-5">
+            {format(d.body, { days: qty(units, "days", list.quiet_days) })}
+          </p>
+        </details>
       </div>
-      <p className="px-5 pt-3 text-xs text-muted">{format(d.body, { days: qty(units, "days", list.quiet_days) })}</p>
 
       {list.students.length === 0 ? (
         <p className="p-5 text-sm text-muted">{daysLeft != null && daysLeft < 0 ? d.passed : d.empty}</p>
@@ -102,12 +108,17 @@ function DeadlineRow({ row, rank, daysLeft, advisorName, locale, t, errors, unit
     });
 
   return (
-    <li className={clsx("space-y-3 px-5 py-4", done && "opacity-60")}>
+    <li className={clsx("space-y-3 px-4 py-4 transition-opacity duration-200 sm:px-5", done && "opacity-60")}>
       <div className="flex items-start gap-3">
-        <span className="grid size-6 shrink-0 place-items-center rounded-[4px] bg-navy text-xs font-bold text-navy-fg dark:bg-brand dark:text-brand-fg">{rank}</span>
-        <div className="min-w-0 flex-1 space-y-1.5">
+        <span className="relative mt-0.5">
+          <Avatar name={row.full_name} size="sm" />
+          <span className="absolute -start-1 -top-1 grid size-5 place-items-center rounded-full bg-navy text-[10px] font-bold text-navy-fg ring-2 ring-surface dark:bg-brand dark:text-brand-fg">
+            {rank}
+          </span>
+        </span>
+        <div className="min-w-0 flex-1 space-y-2">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Link href={`/${locale}/advisor/students/${row.id}`} className="font-semibold hover:text-brand hover:underline">
+            <Link href={`/${locale}/advisor/students/${row.id}`} className="font-semibold hover:text-brand">
               <span dir="auto">{row.full_name}</span>
             </Link>
             {row.requested && (
@@ -119,15 +130,15 @@ function DeadlineRow({ row, rank, daysLeft, advisorName, locale, t, errors, unit
             {row.gpa != null && <span className="text-xs text-muted">{format(d.gpa, { gpa: row.gpa.toFixed(2) })}</span>}
           </p>
           {row.course && (
-            <p className="text-sm">
-              <span className="text-muted">{d.course}: </span>
-              <span dir="auto" className="font-medium">{row.course.name}</span>{" "}
-              <span className="text-xs text-muted" dir="ltr">{row.course.code}</span>
+            <p className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs">
+              <span dir="auto" className="truncate font-medium">{row.course.name}</span>
+              <span className="text-muted" dir="ltr">{row.course.code}</span>
             </p>
           )}
-          <ul className="space-y-0.5 text-xs text-muted">
+          <ul className="space-y-1 text-xs leading-5">
             {row.reasons.map((r) => (
-              <li key={r.code} className={clsx(r.code === "requested" && "font-medium text-brand", r.code === "drop_cost" && "text-fg")}>
+              <li key={r.code} className={clsx("flex gap-1.5", r.code === "requested" ? "font-medium text-brand" : r.code === "drop_cost" ? "text-fg" : "text-muted")}>
+                <span className={clsx("mt-1.5 size-1.5 shrink-0 rounded-full", r.code === "drop_cost" ? "bg-bad" : r.code === "requested" ? "bg-brand" : "bg-warn")} aria-hidden />
                 {reasonText(r, t, units)}
               </li>
             ))}
@@ -136,14 +147,14 @@ function DeadlineRow({ row, rank, daysLeft, advisorName, locale, t, errors, unit
       </div>
 
       {done ? (
-        <p className="flex items-center gap-1.5 ps-9 text-xs font-medium text-ok">
+        <p className="flex items-center gap-1.5 ps-12 text-xs font-medium text-ok">
           <Check className="size-3.5" aria-hidden />
           {done === "sent" ? d.sent : d.skipped}
         </p>
       ) : mode === "idle" ? (
-        <div className="flex flex-wrap gap-2 ps-9">
+        <div className="flex flex-wrap gap-2 ps-12">
           <button type="button" className="btn-navy h-11 px-3 text-xs sm:h-9" onClick={openDraft}>
-            <MessageSquareText className="size-3.5" aria-hidden />
+            <MessageCircle className="size-3.5" aria-hidden />
             {d.draft}
           </button>
           <button type="button" className="btn-ghost h-11 px-3 text-xs sm:h-9" onClick={() => setMode("skip")}>
@@ -152,7 +163,7 @@ function DeadlineRow({ row, rank, daysLeft, advisorName, locale, t, errors, unit
           </button>
         </div>
       ) : mode === "draft" ? (
-        <div className="space-y-2 ps-9">
+        <div className="space-y-2 ps-12">
           <p className="text-xs text-muted">{d.draftHint}</p>
           <label htmlFor={`deadline-draft-${row.id}`} className="sr-only">
             {d.draft}
@@ -176,7 +187,7 @@ function DeadlineRow({ row, rank, daysLeft, advisorName, locale, t, errors, unit
           </div>
         </div>
       ) : (
-        <div className="space-y-2 ps-9">
+        <div className="space-y-2 ps-12">
           <label htmlFor={`deadline-skip-${row.id}`} className="text-xs font-medium">
             {d.skipLabel}
           </label>

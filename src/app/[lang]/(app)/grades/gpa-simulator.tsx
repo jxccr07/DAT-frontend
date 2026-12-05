@@ -39,84 +39,107 @@ export function GpaSimulator({ totals, currentGpa, courses, dict, failImpact }: 
   const delta = expected != null && currentGpa != null ? expected - currentGpa : null;
   const anyFail = courses.some((c) => picks[c.id] === "F");
 
+  const pickTone = (letter: string) =>
+    letter === "F" || letter.startsWith("D") ? "bg-bad-soft text-bad" : letter.startsWith("A") ? "bg-ok-soft text-ok" : letter.startsWith("B") ? "bg-brand-soft text-brand" : "bg-warn-soft text-warn";
+  const up = delta != null && delta >= 0.05 && !anyFail;
+  const down = delta != null && (delta <= -0.05 || anyFail);
+
   return (
-    <section className="card p-5">
-      <div className="flex items-center gap-2">
-        <span className="grid size-9 place-items-center rounded-md bg-brand-soft text-brand">
-          <Calculator className="size-5" aria-hidden />
+    <section className="card overflow-hidden">
+      <div className="flex items-center gap-2.5 border-b border-line px-5 py-3.5">
+        <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-brand">
+          <Calculator className="size-[18px]" aria-hidden />
         </span>
-        <h2 className="font-semibold">{t.simulator}</h2>
+        <div>
+          <h2 className="font-semibold">{t.simulator}</h2>
+          <p className="text-xs text-muted">{t.simulatorBody}</p>
+        </div>
       </div>
-      <p className="mt-2 text-sm text-muted">{t.simulatorBody}</p>
-      <p className="mt-1.5 text-xs text-muted">
-        {t.scale}:{" "}
-        {GRADE_SCALE.map((g, i) => (
-          <span key={g.letter}>
-            {i > 0 && " · "}
-            <Ltr>{`${g.letter} ${g.points}`}</Ltr>
-          </span>
-        ))}
-      </p>
 
-      {courses.length === 0 ? (
-        <p className="mt-4 text-sm text-muted">{t.noCurrent}</p>
-      ) : (
-        <ul className="mt-4 space-y-2.5">
-          {courses.map((course) => (
-            <li key={course.id} className="flex items-center gap-3">
-              <label htmlFor={`sim-${course.id}`} className="min-w-0 flex-1">
-                <span dir="auto" className="block truncate text-sm">{course.name}</span>
-                <span className="text-xs text-muted">
-                  {qty(dict.common.units, "hours", course.hours)}
-                </span>
-              </label>
-              <select
-                id={`sim-${course.id}`}
-                value={picks[course.id]}
-                onChange={(e) => setPicks((p) => ({ ...p, [course.id]: e.target.value }))}
-                className="input h-9 w-20 px-2 text-center"
-                dir="ltr"
-              >
-                {GRADE_SCALE.map((g) => (
-                  <option key={g.letter} value={g.letter}>
-                    {g.letter}
-                  </option>
-                ))}
-              </select>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="mt-5 grid grid-cols-3 gap-2 rounded-md bg-surface-2 p-3 text-center" aria-live="polite">
+      {/* The answer first */}
+      <div className="grid grid-cols-3 items-end gap-2 bg-gradient-to-b from-brand-soft/60 to-transparent px-5 py-4 text-center" aria-live="polite">
         <div>
-          <p className="text-xs text-muted">{t.current}</p>
-          <p className="font-bold">{formatGpa(currentGpa)}</p>
+          <p className="text-[11px] text-muted">{t.current}</p>
+          <p className="text-lg font-bold tabular-nums">{formatGpa(currentGpa)}</p>
         </div>
         <div>
-          <p className="text-xs text-muted">{t.expectedGpa}</p>
-          <p className="text-lg font-bold text-brand">{formatGpa(expected)}</p>
+          <p className="text-[11px] text-muted">{t.expectedGpa}</p>
+          <p className="text-3xl leading-tight font-bold text-brand tabular-nums transition-colors">{formatGpa(expected)}</p>
         </div>
         <div>
-          <p className="text-xs text-muted">{t.change}</p>
-          <p className={clsx("font-bold", delta != null && delta >= 0.05 && !anyFail && "text-ok", delta != null && (delta <= -0.05 || anyFail) && "text-bad")} dir="ltr">
+          <p className="text-[11px] text-muted">{t.change}</p>
+          <p
+            className={clsx(
+              "mx-auto inline-flex rounded-full px-2.5 py-0.5 text-sm font-bold tabular-nums transition-colors duration-300",
+              up ? "bg-ok-soft text-ok" : down ? "bg-bad-soft text-bad" : "bg-surface-2 text-muted",
+            )}
+            dir="ltr"
+          >
             {delta == null ? "—" : `${delta >= 0 ? "+" : ""}${delta.toFixed(2)}`}
           </p>
         </div>
       </div>
 
-      {/* What-if beyond GPA: what failing did to similar students' progress */}
-      {anyFail && failImpact && (
-        <div className="mt-4 rounded-md border border-bad/30 bg-bad-soft p-3 text-sm" aria-live="polite">
-          <p className="flex items-center gap-2 font-semibold text-bad">
-            <TriangleAlert className="size-4 shrink-0" aria-hidden />
-            {dict.twin.failTitle}
+      <div className="px-5 pb-5">
+        {courses.length === 0 ? (
+          <p className="pt-2 text-sm text-muted">{t.noCurrent}</p>
+        ) : (
+          <ul className="space-y-2">
+            {courses.map((course) => (
+              <li key={course.id} className="flex items-center gap-3 rounded-lg border border-line p-2.5 ps-3">
+                <label htmlFor={`sim-${course.id}`} className="min-w-0 flex-1">
+                  <span dir="auto" className="block truncate text-sm font-medium">
+                    {course.name}
+                  </span>
+                  <span className="text-xs text-muted">{qty(dict.common.units, "hours", course.hours)}</span>
+                </label>
+                <select
+                  id={`sim-${course.id}`}
+                  value={picks[course.id]}
+                  onChange={(e) => setPicks((p) => ({ ...p, [course.id]: e.target.value }))}
+                  aria-label={`${t.pickGrade}: ${course.name}`}
+                  className={clsx(
+                    "h-10 w-20 cursor-pointer appearance-none rounded-full border-0 text-center text-sm font-bold transition-colors duration-200 focus:ring-3 focus:ring-brand/25 focus:outline-none",
+                    pickTone(picks[course.id]),
+                  )}
+                  dir="ltr"
+                >
+                  {GRADE_SCALE.map((g) => (
+                    <option key={g.letter} value={g.letter}>
+                      {g.letter}
+                    </option>
+                  ))}
+                </select>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <details className="group mt-3 text-xs text-muted">
+          <summary className="cursor-pointer list-none font-medium hover:text-fg [&::-webkit-details-marker]:hidden">{t.scale}</summary>
+          <p className="mt-1.5 leading-5">
+            {GRADE_SCALE.map((g, i) => (
+              <span key={g.letter}>
+                {i > 0 && " · "}
+                <Ltr>{`${g.letter} ${g.points}`}</Ltr>
+              </span>
+            ))}
           </p>
-          <p className="mt-1 text-fg/80">
-            {format(dict.twin.failBody, { a: qty(dict.common.units, "hours", failImpact.gap_with), b: qty(dict.common.units, "hours", failImpact.gap_without) })}
-          </p>
-        </div>
-      )}
+        </details>
+
+        {/* What-if beyond GPA: what failing did to similar students' progress */}
+        {anyFail && failImpact && (
+          <div className="mt-4 flex gap-2.5 rounded-lg bg-bad-soft p-3 text-sm" aria-live="polite">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden />
+            <div>
+              <p className="font-semibold text-bad">{dict.twin.failTitle}</p>
+              <p className="mt-0.5 text-xs leading-5 text-fg/80">
+                {format(dict.twin.failBody, { a: qty(dict.common.units, "hours", failImpact.gap_with), b: qty(dict.common.units, "hours", failImpact.gap_without) })}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

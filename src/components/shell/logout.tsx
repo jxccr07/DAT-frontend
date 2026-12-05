@@ -4,6 +4,7 @@ import { useRef, useTransition, type Ref } from "react";
 import { Loader2, LogOut } from "lucide-react";
 import clsx from "clsx";
 import { logoutAction } from "@/lib/actions";
+import { clearDrafts } from "@/components/advising/chat/drafts";
 import type { Dictionary, Locale } from "@/i18n/types";
 
 export type LogoutLabels = Pick<Dictionary["nav"], "logout" | "logoutConfirmTitle" | "logoutConfirmBody" | "logoutConfirm"> & {
@@ -31,6 +32,7 @@ export function LogoutDialog({
       data.set("lang", locale);
       data.set("portal", portal);
       const { to } = await logoutAction(data);
+      clearDrafts();
       // Full reload (replace, so Back can't return to the signed-in page): wipes every page kept in memory.
       window.location.replace(to);
     });

@@ -64,7 +64,7 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-function toggle() {
+export function toggleTheme() {
   const next = !isDark();
   document.documentElement.classList.toggle("dark", next);
   try {
@@ -89,7 +89,7 @@ export function ThemeToggle({ labels, className }: { labels: Labels; className?:
       aria-checked={dark}
       aria-label={labels.label}
       title={action}
-      onClick={toggle}
+      onClick={toggleTheme}
       className={clsx("grid size-9 place-items-center rounded-md transition-colors", className)}
     >
       {/* Shows the mode you will switch to */}

@@ -38,3 +38,12 @@ export function chancePct(value: number, t: Pick<T, "chanceOver" | "chanceUnder"
   if (value <= 0.045) return t.chanceUnder;
   return pct(value);
 }
+
+/** A share as a whole percentage, in words at the edges ("under 1%") rather than a misleading 0% or a "<" sign. */
+export function per100(share: number, t: Pick<T, "lessThanOne" | "moreThan99">) {
+  const n = share * 100;
+  if (n < 0.5) return t.lessThanOne;
+  if (n > 99.5) return t.moreThan99;
+  return `${Math.round(n)}%`;
+}
+

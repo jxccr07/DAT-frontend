@@ -12,7 +12,8 @@ function nameParts(name: string) {
 export function initials(name: string) {
   return nameParts(name)
     .slice(0, 2)
-    .map((part) => part[0])
+    // "القحطاني" starts with the article "ال": its initial is "ق", not "ا".
+    .map((part) => (part.length > 3 && part.startsWith("ال") ? part[2] : part[0]))
     .join(" ");
 }
 

@@ -61,28 +61,6 @@ export function LoginForm({ locale, dict, portal = "student" }: Props) {
       <input type="hidden" name="lang" value={locale} />
       <input type="hidden" name="portal" value={portal} />
 
-      <div className="rounded-md border border-dashed border-brand/40 bg-brand-soft/50 p-4">
-        <p className="text-sm font-semibold">{demo.title}</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted">{demo.body}</p>
-        {staff ? (
-          <button type="button" onClick={() => fillDemo()} disabled={demoPending} className="btn-outline mt-3 h-9 w-full text-brand">
-            {demoPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Wand2 className="size-4" aria-hidden />}
-            {demoPending ? dict.auth.demoLoading : demo.button}
-          </button>
-        ) : (
-          <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            <button type="button" onClick={() => fillDemo("struggling")} disabled={demoPending} className="btn-outline h-9 text-xs text-brand">
-              {demoPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Wand2 className="size-4" aria-hidden />}
-              {dict.auth.demoStruggling}
-            </button>
-            <button type="button" onClick={() => fillDemo("on_track")} disabled={demoPending} className="btn-outline h-9 text-xs text-brand">
-              <Wand2 className="size-4" aria-hidden />
-              {dict.auth.demoOnTrack}
-            </button>
-          </div>
-        )}
-      </div>
-
       {error && <FormAlert tone="bad">{error}</FormAlert>}
       {notice && !error && <FormAlert tone="ok">{notice}</FormAlert>}
       {expired && !error && <FormAlert tone="warn">{dict.auth.sessionExpired}</FormAlert>}
@@ -100,7 +78,7 @@ export function LoginForm({ locale, dict, portal = "student" }: Props) {
           dir="ltr"
           required
           maxLength={255}
-          className="input"
+          className="input h-12 bg-bg/60"
           placeholder={portal === "advisor" ? "advisor1.1@example.com" : "300000123@example.com"}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -130,10 +108,33 @@ export function LoginForm({ locale, dict, portal = "student" }: Props) {
         />
       </div>
 
-      <button type="submit" className="btn-navy h-11 w-full" disabled={pending}>
+      <button type="submit" className="btn-navy beam h-12 w-full text-[0.95rem] font-semibold" disabled={pending}>
         {pending && <Loader2 className="size-4 animate-spin" aria-hidden />}
         {pending ? dict.auth.submitting : dict.auth.submit}
       </button>
+
+      {/* Try it without an account */}
+      <div className="pt-1">
+        <p className="label-mono mb-2.5 flex items-center gap-3 before:h-px before:flex-1 before:bg-line-2 after:h-px after:flex-1 after:bg-line-2">{demo.title}</p>
+        {staff ? (
+          <button type="button" onClick={() => fillDemo()} disabled={demoPending} className="btn h-10 w-full border border-dashed border-brand/60 text-brand hover:bg-brand-soft">
+            {demoPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Wand2 className="size-4" aria-hidden />}
+            {demoPending ? dict.auth.demoLoading : demo.button}
+          </button>
+        ) : (
+          <div className="grid gap-2">
+            <button type="button" onClick={() => fillDemo("struggling")} disabled={demoPending} className="btn h-10 border border-dashed border-brand/60 text-xs text-brand hover:bg-brand-soft">
+              {demoPending ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Wand2 className="size-4" aria-hidden />}
+              {dict.auth.demoStruggling}
+            </button>
+            <button type="button" onClick={() => fillDemo("on_track")} disabled={demoPending} className="btn h-10 border border-dashed border-brand/60 text-xs text-brand hover:bg-brand-soft">
+              <Wand2 className="size-4" aria-hidden />
+              {dict.auth.demoOnTrack}
+            </button>
+          </div>
+        )}
+        <p className="mt-2.5 text-xs leading-5 text-muted">{demo.body}</p>
+      </div>
     </form>
   );
 }

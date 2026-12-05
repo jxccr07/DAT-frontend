@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowLeftRight, BellRing, ChevronDown, Info, Plus, TriangleAlert } from "lucide-react";
 import clsx from "clsx";
@@ -6,9 +8,9 @@ import { qty, type Units } from "@/i18n/plural";
 import { Ltr, richFormat } from "@/components/rich-format";
 import type { TwinComparison, TwinCourseRef, TwinDecision, TwinHeadline } from "@/lib/types";
 import { ComparisonBars } from "./comparison-bars";
-import { chancePct, cohortLine, pct, rangePct } from "./twin-format";
-import { DotGrid } from "./dot-grid";
+import { cohortLine, pct, rangePct } from "./twin-format";
 import { MeetingRequest } from "./meeting-request";
+import { PriceCompare } from "./price-compare";
 
 type Props = {
   decision: TwinDecision;
@@ -44,22 +46,16 @@ function impactOf(c: TwinComparison): Impact {
   return "small";
 }
 
-const impactTone: Record<Impact, string> = {
-  small: "bg-surface-2 text-muted",
-  medium: "bg-warn-soft text-warn",
-  large: "bg-bad-soft text-bad",
-};
 
 /**
- * "Price of the decision": one plain-language headline, one probability, then
- * details on demand. Rule-checked alternatives and, when it applies, a heads-up
- * that the advisor will be notified.
+ * "Price of the decision": one big number for the side the student is looking at
+ * (drop it / keep it), the 100-students grid, both sides as bars, two facts, the
+ * optional advisor alert, and everything else behind one disclosure.
  */
 export function DecisionCost({ decision: d, locale, t, units, onDropInstead, onAdd, disabled, notifyAdvisor = false, onNotifyAdvisorChange }: Props) {
   const c = d.comparison;
   const h = d.headline;
   const course = d.course_stats;
-  const points = h ? Math.round((h.delayed_with - h.delayed_without) * 100) : 0;
   const impact = h ? impactOfHeadline(h, c) : null;
 
   // Only show the course line when it says something the general comparison doesn't.
@@ -74,79 +70,55 @@ export function DecisionCost({ decision: d, locale, t, units, onDropInstead, onA
   const keepSide = d.action === "drop" && course ? course : null;
   const failShare = keepSide ? Math.max(0, Math.min(1, 1 - keepSide.pass_rate)) : 0;
   const alternatives = keepSide ? d.alternatives.filter((a) => a.type !== "keep") : d.alternatives;
-
-  const hasDetails = alternatives.length > 0 || !!h || !!keepSide || !!c || courseAddsInfo;
   const touch = "h-11 shrink-0 px-3 text-xs sm:h-9";
 
-  // Summary first (headline, both sides at a glance, warnings, consent); the evidence and alternatives sit behind one disclosure.
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {h ? (
-        <div className="space-y-3 rounded-md border border-line p-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {keepSide && <span className="text-xs font-semibold text-muted">{t.sideDrop}</span>}
-            {impact && (
-              <span className={clsx("inline-flex rounded-sm px-2 py-0.5 text-xs font-semibold", impactTone[impact])}>{t.impact[impact]}</span>
+        <section className="space-y-4">
+          {/* Where the numbers come from: this course, or any drop for students in the same situation */}
+          <p
+            className={clsx(
+              "inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-[11px] font-semibold",
+              h.source === "course" ? "bg-ok-soft text-ok" : "bg-surface-2 text-muted",
             )}
-          </div>
-          <p className="text-base leading-snug font-semibold">
-            {points >= 2 ? (
-              <>
-                {format(t.headlineUp[d.action], { a: chancePct(h.delayed_with, t), b: chancePct(h.delayed_without, t) })}{" "}
-                <span className="text-sm font-medium text-muted">({format(t.headlineDiff, { d: qty(units, "points", points) })})</span>
-              </>
-            ) : (
-              format(t.headlineFlat, {
-                with: t.actionWith[d.action],
-                without: t.actionWithout[d.action],
-                a: chancePct(h.delayed_with, t),
-                b: chancePct(h.delayed_without, t),
-              })
-            )}
+          >
+            <Info className="size-3" aria-hidden />
+            {h.source === "course"
+              ? format(t.sourceTagCourse, { n: qty(units, "students", h.n_with + h.n_without) })
+              : t.sourceTagGeneral}
           </p>
 
-          <div>
-            <p className="mb-2 text-xs font-medium text-muted">{t.per100}</p>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { label: t.actionWith[d.action], share: h.delayed_with, accent: true },
-                { label: t.actionWithout[d.action], share: h.delayed_without, accent: false },
-              ].map((g) => {
-                const text = format(t.per100Delayed, { n: Math.round(g.share * 100) });
-                return (
-                  <div key={g.label} className="space-y-1.5">
-                    <p className="text-xs font-semibold">{g.label}</p>
-                    <DotGrid share={g.share} label={`${g.label}: ${text}`} accent={g.accent} />
-                    <p className="text-xs text-muted" aria-hidden>
-                      {text}
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+          <PriceCompare key={d.course?.id ?? d.action} h={h} c={c} action={d.action} t={t} units={units} impact={impact} />
+        </section>
       ) : (
         <p className="rounded-md bg-surface-2 p-3 text-sm text-muted">{t.noData}</p>
       )}
 
+      {/* Two facts about keeping it */}
       {keepSide && (
-        <div className="space-y-2 rounded-md border border-line p-4">
-          <p className="text-xs font-semibold text-muted">{t.sideKeep}</p>
-          <div className="flex items-center gap-4">
-            <DotGrid share={failShare} label={format(t.keepFailed, { n: Math.round(failShare * 100) })} accent />
-            <div className="space-y-1 text-sm">
-              <p className="font-semibold">{format(t.keepFailed, { n: Math.round(failShare * 100) })}</p>
-              {keepSide.typical_letter && <p className="text-muted">{richFormat(t.keepLetter, { letter: <Ltr>{keepSide.typical_letter}</Ltr> })}</p>}
-            </div>
-          </div>
-          {failShare >= 0.3 && (
-            <p className="flex gap-2 rounded-md bg-warn-soft p-2.5 text-xs text-warn">
-              <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
-              {t.keepRisky}
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-md border border-line p-3">
+            <p className={clsx("text-2xl font-bold", failShare >= 0.3 ? "text-warn" : "text-ok")} dir="ltr">
+              {pct(1 - failShare)}
             </p>
+            <p className="mt-0.5 text-xs leading-5 text-muted">{t.passFact}</p>
+          </div>
+          {keepSide.typical_letter && (
+            <div className="rounded-md border border-line p-3">
+              <p className="text-2xl font-bold" dir="ltr">
+                {keepSide.typical_letter}
+              </p>
+              <p className="mt-0.5 text-xs leading-5 text-muted">{t.letterFact}</p>
+            </div>
           )}
         </div>
+      )}
+      {keepSide && failShare >= 0.3 && (
+        <p className="flex gap-2 rounded-md bg-warn-soft p-3 text-xs leading-5 text-warn">
+          <TriangleAlert className="mt-px size-3.5 shrink-0" aria-hidden />
+          {t.keepRisky}
+        </p>
       )}
 
       {d.light_after && (
@@ -156,119 +128,125 @@ export function DecisionCost({ decision: d, locale, t, units, onDropInstead, onA
         </p>
       )}
 
+      {/* One way to get the advisor in: a costly drop offers the alert (sent only if the student goes ahead); otherwise a meeting request */}
       {d.will_notify_advisor && onNotifyAdvisorChange && (
-        <label className="flex min-h-11 cursor-pointer gap-3 rounded-md bg-info-soft p-3 text-sm text-info">
-          <input
-            type="checkbox"
-            className="mt-0.5 size-5 shrink-0 accent-current"
-            checked={notifyAdvisor}
-            onChange={(e) => onNotifyAdvisorChange(e.target.checked)}
-          />
-          <span className="space-y-0.5">
-            <span className="flex items-center gap-1.5 font-semibold">
-              <BellRing className="size-4 shrink-0" aria-hidden />
-              {t.notifyAdvisor}
-            </span>
-            <span className="block text-xs opacity-85">{t.notifyAdvisorHint}</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={notifyAdvisor}
+          onClick={() => onNotifyAdvisorChange(!notifyAdvisor)}
+          className="flex w-full items-center gap-3 rounded-md bg-brand-soft p-3 text-start"
+        >
+          <span className="grid size-10 shrink-0 place-items-center rounded-md bg-brand text-brand-fg">
+            <BellRing className="size-5" aria-hidden />
           </span>
-        </label>
+          <span className="flex-1">
+            <span className="block text-sm font-semibold">{t.notifyShort}</span>
+            <span className="block text-xs leading-5 text-muted">{t.notifyShortHint}</span>
+          </span>
+          <span aria-hidden className={clsx("relative h-6 w-11 shrink-0 rounded-full transition-colors", notifyAdvisor ? "bg-brand" : "bg-line")}>
+            <span
+              className={clsx(
+                "absolute top-0.5 size-5 rounded-full bg-white shadow transition-transform start-0.5",
+                notifyAdvisor && "ltr:translate-x-5 rtl:-translate-x-5",
+              )}
+            />
+          </span>
+        </button>
       )}
 
-      {d.action === "drop" && d.has_advisor && <MeetingRequest courseId={d.course?.id ?? null} locale={locale} t={t} className={touch} />}
+      {d.action === "drop" && d.has_advisor && !(d.will_notify_advisor && onNotifyAdvisorChange) && <MeetingRequest courseId={d.course?.id ?? null} locale={locale} t={t} className={touch} />}
 
-      <p className="flex items-start gap-2 text-xs text-muted">
-        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        <span>{t.caveat}</span>
-      </p>
-
-      {hasDetails && (
-        <details className="group rounded-md border border-line">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
-            {alternatives.length > 0 ? format(t.showAlternatives, { n: alternatives.length }) : t.showDetails}
-            <ChevronDown className="size-4 text-muted transition-transform group-open:rotate-180" aria-hidden />
-          </summary>
-          <div className="space-y-4 border-t border-line p-4">
-            {alternatives.length > 0 && (
-              <div>
-                <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
-                  <span className="marker" aria-hidden />
-                  {t.alternatives}
-                </h3>
-                <ul className="space-y-2">
-                  {alternatives.map((alt) => (
-                    <li key={alt.type} className="flex flex-col gap-2 rounded-md bg-surface-2 p-3 text-sm sm:flex-row sm:items-center">
-                      <span className="flex-1">
-                        {alt.type === "keep" &&
-                          (alt.typical_letter
-                            ? richFormat(t.altKeep, { p: pct(alt.pass_rate), letter: <Ltr>{alt.typical_letter}</Ltr> })
-                            : format(t.altKeepNoLetter, { p: pct(alt.pass_rate) }))}
-                        {alt.type === "drop_instead" && format(t.altDropInstead, { course: alt.course.name, p: pct(alt.delayed) })}
-                        {alt.type === "add_course" && addCourseText(alt, t, units)}
-                      </span>
-                      {alt.type === "drop_instead" && onDropInstead && (
-                        <button type="button" className={clsx("btn-outline", touch)} disabled={disabled} onClick={() => onDropInstead(alt.course)}>
-                          <ArrowLeftRight className="size-3.5" aria-hidden />
-                          {richFormat(t.switchDrop, { code: <Ltr>{alt.course.code}</Ltr> })}
-                        </button>
-                      )}
-                      {alt.type === "add_course" && onAdd && (
-                        <button type="button" className={clsx("btn-outline", touch)} disabled={disabled} onClick={() => onAdd(alt.course)}>
-                          <Plus className="size-3.5" aria-hidden />
-                          {richFormat(t.addCourse, { code: <Ltr>{alt.course.code}</Ltr> })}
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="space-y-1.5 text-xs text-muted">
-              <p>{cohortLine(d.cohort, t)}</p>
-              {h && (
-                <p>
-                  {h.source === "course"
-                    ? format(t.sourceCourse, { a: qty(units, "students", h.n_with), b: qty(units, "students", h.n_without) })
-                    : t.sourceGeneral}
-                </p>
-              )}
-              {h?.range_with && h.range_without && (
-                <p>
-                  {richFormat(t.rangeNote, {
-                    with: t.actionWith[d.action],
-                    without: t.actionWithout[d.action],
-                    a: <Ltr>{rangePct(h.range_with)}</Ltr>,
-                    b: <Ltr>{rangePct(h.range_without)}</Ltr>,
-                  })}
-                </p>
-              )}
-              {keepSide && <p>{format(keepSide.band === "all" ? t.keepSourceAll : t.keepSource, { n: qty(units, "students", keepSide.n_taken) })}</p>}
+      {/* Alternatives, sources and the method: on demand */}
+      <details className="group rounded-md border border-line">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2">
+            <Info className="size-4 text-muted" aria-hidden />
+            {alternatives.length > 0 ? format(t.showAlternatives, { n: alternatives.length }) : t.howCalc}
+          </span>
+          <ChevronDown className="size-4 text-muted transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="space-y-4 border-t border-line p-4">
+          {alternatives.length > 0 && (
+            <div>
+              <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                <span className="marker" aria-hidden />
+                {t.alternatives}
+              </h3>
+              <ul className="space-y-2">
+                {alternatives.map((alt) => (
+                  <li key={alt.type} className="flex flex-col gap-2 rounded-md bg-surface-2 p-3 text-sm sm:flex-row sm:items-center">
+                    <span className="flex-1">
+                      {alt.type === "keep" &&
+                        (alt.typical_letter
+                          ? richFormat(t.altKeep, { p: pct(alt.pass_rate), letter: <Ltr>{alt.typical_letter}</Ltr> })
+                          : format(t.altKeepNoLetter, { p: pct(alt.pass_rate) }))}
+                      {alt.type === "drop_instead" && format(t.altDropInstead, { course: alt.course.name, p: pct(alt.delayed) })}
+                      {alt.type === "add_course" && addCourseText(alt, t, units)}
+                    </span>
+                    {alt.type === "drop_instead" && onDropInstead && (
+                      <button type="button" className={clsx("btn-outline", touch)} disabled={disabled} onClick={() => onDropInstead(alt.course)}>
+                        <ArrowLeftRight className="size-3.5" aria-hidden />
+                        {richFormat(t.switchDrop, { code: <Ltr>{alt.course.code}</Ltr> })}
+                      </button>
+                    )}
+                    {alt.type === "add_course" && onAdd && (
+                      <button type="button" className={clsx("btn-outline", touch)} disabled={disabled} onClick={() => onAdd(alt.course)}>
+                        <Plus className="size-3.5" aria-hidden />
+                        {richFormat(t.addCourse, { code: <Ltr>{alt.course.code}</Ltr> })}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </div>
+          )}
 
-            {c && (
-              <div>
-                <h4 className="mb-2 text-xs font-semibold">{t.generalLabel}</h4>
-                <ComparisonBars comparison={c} decision={d.action} units={units} t={t} />
-              </div>
+          <div className="space-y-1.5 text-xs leading-5 text-muted">
+            <p>{cohortLine(d.cohort, t)}</p>
+            {h && (
+              <p>
+                {h.source === "course"
+                  ? format(t.sourceCourse, { a: qty(units, "students", h.n_with), b: qty(units, "students", h.n_without) })
+                  : t.sourceGeneral}
+              </p>
             )}
-            {courseAddsInfo && course && (
-              <div>
-                <h4 className="mb-1 text-xs font-semibold">
-                  {t.courseLabel}
-                  <span className="font-normal text-muted"> · {format(t.courseSample, { n: qty(units, "students", course.n_dropped) })}</span>
-                </h4>
-                <p className="text-sm">
-                  {format(t.courseSpecific, { a: pct(course.delayed_if_dropped!), b: pct(course.delayed_if_kept!) })}
-                </p>
-              </div>
+            {h?.range_with && h.range_without && (
+              <p>
+                {richFormat(t.rangeNote, {
+                  with: t.actionWith[d.action],
+                  without: t.actionWithout[d.action],
+                  a: <Ltr>{rangePct(h.range_with)}</Ltr>,
+                  b: <Ltr>{rangePct(h.range_without)}</Ltr>,
+                })}
+              </p>
             )}
-
-            <Link href={`/${locale}/twin`} className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline-offset-2 hover:underline sm:min-h-0">
-              {t.how}
-            </Link>
+            {keepSide && <p>{format(keepSide.band === "all" ? t.keepSourceAll : t.keepSource, { n: qty(units, "students", keepSide.n_taken) })}</p>}
+            {keepSide && <p>{format(t.keepFailed, { n: 100 - Math.round((1 - failShare) * 100) })}</p>}
+            <p>{t.caveat}</p>
           </div>
-        </details>
-      )}
+
+          {c && (
+            <div>
+              <h4 className="mb-2 text-xs font-semibold">{t.generalLabel}</h4>
+              <ComparisonBars comparison={c} decision={d.action} units={units} t={t} />
+            </div>
+          )}
+          {courseAddsInfo && course && (
+            <div>
+              <h4 className="mb-1 text-xs font-semibold">
+                {t.courseLabel}
+                <span className="font-normal text-muted"> · {format(t.courseSample, { n: qty(units, "students", course.n_dropped) })}</span>
+              </h4>
+              <p className="text-sm">{format(t.courseSpecific, { a: pct(course.delayed_if_dropped!), b: pct(course.delayed_if_kept!) })}</p>
+            </div>
+          )}
+
+          <Link href={`/${locale}/twin`} className="inline-flex min-h-11 items-center text-xs font-medium text-brand underline-offset-2 hover:underline sm:min-h-0">
+            {t.how}
+          </Link>
+        </div>
+      </details>
     </div>
   );
 }

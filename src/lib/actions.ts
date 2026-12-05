@@ -271,3 +271,27 @@ export async function sendStudentMessageAction(input: { body: string }, locale: 
   refresh();
   return { ok: true };
 }
+
+/* ------------------------------ quick search ----------------------------- */
+
+const searchSchema = z.string().trim().min(2).max(60);
+
+/** Advisor's quick search (Ctrl+K): the first few of their own students whose name or number matches. */
+export async function searchStudentsAction(
+  query: string,
+  locale: string,
+): Promise<ActionResult<{ id: number; full_name: string; student_id: string; tier: string }[]>> {
+  const token = await getSessionToken();
+  if (!token) return { ok: false, code: "unauthenticated" };
+  const q = searchSchema.safeParse(query);
+  if (!q.success) return { ok: true, data: [] };
+  try {
+    const page = await apiRequest<{ data: { id: number; full_name: string; student_id: string; tier: string }[] }>(
+      `/me/advisor/students?${new URLSearchParams({ filter: "all", q: q.data, page: "1" }).toString()}`,
+      { token, locale: localeOf(locale), clientIp: await getClientIp(), raw: true },
+    );
+    return { ok: true, data: page.data.slice(0, 6).map(({ id, full_name, student_id, tier }) => ({ id, full_name, student_id, tier })) };
+  } catch (error) {
+    return { ok: false, code: codeOf(error) };
+  }
+}
